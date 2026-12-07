@@ -81,7 +81,9 @@ class _SkeuFaderState extends State<SkeuFader> {
                   decoration: BoxDecoration(
                     color: Colors.black,
                     borderRadius: BorderRadius.circular(6),
-                    boxShadow: const [AppTheme.inset],
+                    boxShadow: const [
+                      BoxShadow(color: Colors.black87, offset: Offset(2, 3), blurRadius: 6, inset: true),
+                    ],
                   ),
                 ),
                 // 已推起的部分
