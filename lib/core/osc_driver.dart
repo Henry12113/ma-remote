@@ -5,8 +5,9 @@ import 'dart:typed_data';
 /// OSC 消息
 class OscMessage {
   final String address;
+  final String tags; // 类型标签，如 "sif"（官方 Feedback 用）
   final List<Object> args;
-  OscMessage(this.address, this.args);
+  OscMessage(this.address, this.args, [this.tags = '']);
 }
 
 /// grandMA3 驱动：OSC over UDP（自实现编解码，零第三方依赖）
@@ -55,8 +56,9 @@ class OscDriver {
   void sendKey(int page, int key, int value) =>
       send('/Page$page/Key$key', [value]);
 
-  void sendEncoder(int index, int value) =>
-      send('/Page1/Encoder${index + 1}', [value]);
+  /// 官方地址：/PageY/EncoderX，X 为执行器编号（201+），取值 -100..100
+  void sendEncoder(int page, int executor, int value) =>
+      send('/Page$page/Encoder$executor', [value]);
 
   void sendCommand(String command) => send('/cmd', [command]);
 
@@ -133,7 +135,7 @@ class OscDriver {
             args.add(readStr());
         }
       }
-      return OscMessage(address, args);
+      return OscMessage(address, args, tags);
     } catch (_) {
       return null;
     }

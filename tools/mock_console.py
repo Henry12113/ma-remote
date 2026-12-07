@@ -17,13 +17,16 @@ FEEDBACK_PORT = 9000  # 向 App 回传状态（对应 App 的 listenPort）
 TCP_PORT = 30000    # 接收 MA2 Telnet 命令
 
 # ---------- OSC 简易编解码 ----------
-def osc_encode(address, args):
+def osc_encode(address, args, tags_override=None):
     def pad(b):
         # OSC 字符串：先补终止符 \0，再对齐到 4 字节
         b += b"\x00"
         return b + b"\x00" * ((4 - len(b) % 4) % 4)
     data = pad(address.encode())
-    tags = "," + "".join("i" if isinstance(a, int) else "f" if isinstance(a, float) else "s" for a in args)
+    if tags_override:
+        tags = "," + tags_override
+    else:
+        tags = "," + "".join("i" if isinstance(a, int) else "f" if isinstance(a, float) else "s" for a in args)
     data += pad(tags.encode())
     for a in args:
         if isinstance(a, int):
@@ -72,17 +75,29 @@ def udp_server():
         # 心率/无关消息不回传
         if a.startswith("/ping"):
             continue
-        # 推子/按键 -> 原样回传，让 App 界面同步（Feedback 验证）
-        if a.startswith("/Page") and ("/Fader" in a or "/Key" in a) and args:
-            sock.sendto(osc_encode(a, [args[0]]), (app_addr[0], FEEDBACK_PORT))
+        # 官方 Feedback 格式：/13.13.1.6.X  tags=sif  [功能名, 触发类型, 值]
+        # 推子 X=201..215 -> 映射 App 的 15 个推子
+        if "/Fader" in a and args:
+            import re
+            m = re.search(r"Fader(\d+)", a)
+            if m:
+                exe = int(m.group(1))
+                val = float(args[0])
+                fb = osc_encode(f"/13.13.1.6.{exe}", ["FaderMaster", 3, val], tags_override="sif")
+                sock.sendto(fb, (app_addr[0], FEEDBACK_PORT))
+                print(f"   └─ Feedback sif: /13.13.1.6.{exe} = {val}")
         elif a == "/cmd":
             print(f"   └─ 命令执行: {args[0] if args else ''}")
+        elif "/Encoder" in a and args:
+            print(f"   └─ 旋钮执行器: {a} = {args[0]}")
 
 # ---------- MA2：Telnet over TCP ----------
 def handle_telnet(conn, addr):
     print(f"[MA2/Telnet] 客户端 {addr} 已连接")
     conn.sendall(b"MA2 Mock Console ready\r\n")
     buf = b""
+    logged_in = False
+    import re
     while True:
         chunk = conn.recv(1024)
         if not chunk:
@@ -94,6 +109,21 @@ def handle_telnet(conn, addr):
             if not cmd:
                 continue
             print(f"[TELNET <-] {cmd}")
+            # 官方：必须先登录，否则命令被拒
+            login = re.match(r'Login\s+"([^"]+)"\s+"([^"]*)"', cmd, re.IGNORECASE)
+            if login:
+                user, pwd = login.group(1), login.group(2)
+                if user.lower() in ("administrator", "admin") and pwd in ("admin", ""):
+                    logged_in = True
+                    conn.sendall(f"Logged in as User '{user}'\r\n".encode())
+                    print(f"   └─ 登录成功: {user}")
+                else:
+                    conn.sendall(b"Login failed: incorrect password\r\n")
+                continue
+            if not logged_in:
+                conn.sendall(b"Please login !\r\n")
+                print("   └─ 拒绝：未登录")
+                continue
             conn.sendall(f"OK: {cmd}\r\n".encode())
     conn.close()
     print(f"[MA2/Telnet] {addr} 断开")

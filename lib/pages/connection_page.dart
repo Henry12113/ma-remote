@@ -13,6 +13,8 @@ class ConnectionPage extends StatelessWidget {
     final c = context.watch<ConnectionController>();
     final ipCtrl = TextEditingController(text: c.host);
     final portCtrl = TextEditingController(text: '${c.protocol == Protocol.ma3Osc ? c.remotePort : c.telnetPort}');
+    final userCtrl = TextEditingController(text: c.telnetUser);
+    final pwdCtrl = TextEditingController(text: c.telnetPassword);
 
     return Scaffold(
       body: Center(
@@ -71,6 +73,12 @@ class ConnectionPage extends StatelessWidget {
                 _field('控台 IP 地址', ipCtrl, '例如 192.168.1.100'),
                 const SizedBox(height: 14),
                 _field('端口', portCtrl, c.protocol == Protocol.ma3Osc ? 'OSC 默认 8000' : 'Telnet 默认 30000', isNumber: true),
+                if (c.protocol == Protocol.ma2Telnet) ...[
+                  const SizedBox(height: 14),
+                  _field('Telnet 用户名', userCtrl, '默认 administrator'),
+                  const SizedBox(height: 14),
+                  _field('Telnet 密码', pwdCtrl, '默认 admin'),
+                ],
                 const SizedBox(height: 24),
 
                 SizedBox(
@@ -85,6 +93,8 @@ class ConnectionPage extends StatelessWidget {
                         c.remotePort = p ?? 8000;
                       } else {
                         c.telnetPort = p ?? 30000;
+                        c.telnetUser = userCtrl.text.trim().isEmpty ? 'administrator' : userCtrl.text.trim();
+                        c.telnetPassword = pwdCtrl.text;
                       }
                       c.connect();
                     },
@@ -149,7 +159,7 @@ class ConnectionPage extends StatelessWidget {
       LinkState.offline => (AppTheme.textDim, '未连接'),
       LinkState.connecting => (AppTheme.accentWarn, '正在连接 ${c.host} …'),
       LinkState.online => (AppTheme.ok, '已连接 ${c.host} · 心跳正常'),
-      LinkState.alarm => (AppTheme.danger, '连接中断 · 3 秒后自动重连'),
+      LinkState.alarm => (AppTheme.danger, c.lastError.isNotEmpty ? c.lastError : '连接中断 · 3 秒后自动重连'),
     };
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,

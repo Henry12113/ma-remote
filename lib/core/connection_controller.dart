@@ -14,9 +14,11 @@ class ConnectionController extends ChangeNotifier {
   Protocol protocol = Protocol.ma3Osc;
   LinkState state = LinkState.offline;
   String host = '192.168.1.100';
-  int remotePort = 8000; // MA3 OSC 目标端口
+  int remotePort = 8000; // MA3 OSC 目标端口（官方默认 8000）
   int listenPort = 9000; // 本机监听回传
-  int telnetPort = 30000;
+  int telnetPort = 30000; // MA2 Telnet 端口（官方）
+  String telnetUser = 'administrator'; // MA2 Telnet 登录（官方默认）
+  String telnetPassword = 'admin';
 
   // 15 个推子 + 1 个 Grand Master
   final List<int> faders = List.filled(15, 0);
@@ -30,11 +32,12 @@ class ConnectionController extends ChangeNotifier {
     if (index < 0 || index >= encoders.length) return;
     encoders[index] = value;
     if (protocol == Protocol.ma3Osc) {
-      _osc.sendEncoder(index, value);
+      // 官方：/Page1/Encoder201（执行器编号 201+），值 -100..100
+      _osc.sendEncoder(page, 201 + index, value);
     } else {
-      _telnet.sendCommand('encoder ${index + 1} at $value');
+      _telnet.sendCommand('Encoder ${201 + index} At $value');
     }
-    _pushLog('Encoder ${index + 1}  →  $value', tag: 'E$index');
+    _pushLog('Encoder ${201 + index}  →  $value', tag: 'E$index');
     notifyListeners();
   }
 
@@ -70,7 +73,12 @@ class ConnectionController extends ChangeNotifier {
       if (protocol == Protocol.ma3Osc) {
         await _osc.connect(host: host, remotePort: remotePort, listenPort: listenPort);
       } else {
-        await _telnet.connect(host: host, port: telnetPort);
+        await _telnet.connect(
+          host: host,
+          port: telnetPort,
+          user: telnetUser,
+          password: telnetPassword,
+        );
       }
       state = LinkState.online;
       _startHeartbeat();
@@ -131,7 +139,8 @@ class ConnectionController extends ChangeNotifier {
     if (protocol == Protocol.ma3Osc) {
       _osc.sendFader(page, 201 + index, value);
     } else {
-      _telnet.sendCommand('executor ${index + 1} at $value');
+      // 官方 MA2 语法：FaderMaster Page 1.201 At 50
+      _telnet.sendCommand('FaderMaster $page.${201 + index} At $value');
     }
     _pushLog('Fader ${201 + index}  →  $value', tag: 'F$index');
     notifyListeners();
@@ -142,7 +151,7 @@ class ConnectionController extends ChangeNotifier {
     if (protocol == Protocol.ma3Osc) {
       _osc.sendFader(page, 300, value); // GM 使用 300 号地址，可按控台配置调整
     } else {
-      _telnet.sendCommand('master at $value');
+      _telnet.sendCommand('Master 1 At $value');
     }
     _pushLog('Grand Master  →  $value', tag: 'GM');
     notifyListeners();
@@ -165,12 +174,30 @@ class ConnectionController extends ChangeNotifier {
 
   // ---------- 回传 Feedback ----------
   void _onOscMessage(OscMessage msg) {
+    // 格式 A（官方 Object Playback Feedback）：/13.13.1.6.X  tags=sif/sii
+    //   args = [功能名, 触发类型, 0-100 数值]  -> 取最后一个数值
+    //   执行器映射：X=201..215 对应 15 个推子
+    if (msg.tags == 'sif' || msg.tags == 'sii') {
+      final em = RegExp(r'/(\d+)$').firstMatch(msg.address);
+      final v = msg.args.last;
+      if (em != null && v is num) {
+        final exec = int.parse(em.group(1)!);
+        final idx = exec - 201;
+        if (idx >= 0 && idx < faders.length) {
+          faders[idx] = v.round().clamp(0, 100);
+          _pushLog('FB Fader ${exec}  ←  $v', tag: 'FB$idx');
+          notifyListeners();
+        }
+      }
+      return;
+    }
+    // 格式 B（简化回传，虚拟控台用）：/PageN/FaderM  + int
     final m = RegExp(r'^/Page(\d+)/Fader(\d+)$').firstMatch(msg.address);
     if (m != null && msg.args.isNotEmpty) {
       final idx = int.parse(m.group(2)!) - 201;
       final v = msg.args.first;
       if (idx >= 0 && idx < faders.length && v is num) {
-        faders[idx] = v.round();
+        faders[idx] = v.round().clamp(0, 100);
         notifyListeners();
       }
     }
@@ -178,7 +205,18 @@ class ConnectionController extends ChangeNotifier {
 
   void _onTelnetLine(String line) {
     debugPrint('MA2 <- $line');
+    final lower = line.toLowerCase();
+    if (lower.contains('please login') || lower.contains('incorrect password') || lower.contains('login failed')) {
+      // 登录失败：报警并停止重连循环（凭据错误重试无意义）
+      state = LinkState.alarm;
+      _stopTimers();
+      _lastError = 'MA2 登录失败，请检查用户名密码';
+      notifyListeners();
+    }
   }
+
+  String _lastError = '';
+  String get lastError => _lastError;
 
   @override
   void dispose() {
