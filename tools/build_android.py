@@ -80,7 +80,7 @@ def main():
     # 1) 补齐标准脚手架（已存在文件不会被覆盖）
     print("[1/4] 补齐 Android Gradle 脚手架…")
     subprocess.run(
-        ["flutter", "create", "--platforms=android", "--org", "com.example", "."],
+        ["flutter", "create", "--platforms=android", "--org", "com.example", "--project-name", "ma_remote", "."],
         cwd=ROOT, check=True,
     )
 
