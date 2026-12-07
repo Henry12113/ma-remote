@@ -24,6 +24,32 @@ class ConnectionController extends ChangeNotifier {
   int grandMaster = 100;
   int page = 1;
 
+  // 5 个编码器旋钮（仿真 MA 硬件 Encoder）
+  final List<int> encoders = List.filled(5, 0);
+  void setEncoder(int index, int value) {
+    if (index < 0 || index >= encoders.length) return;
+    encoders[index] = value;
+    if (protocol == Protocol.ma3Osc) {
+      _osc.sendEncoder(index, value);
+    } else {
+      _telnet.sendCommand('encoder ${index + 1} at $value');
+    }
+    _pushLog('Encoder ${index + 1}  →  $value', tag: 'E$index');
+    notifyListeners();
+  }
+
+  // 发送日志（左上角 Command History 面板显示，最新在前）
+  final List<String> commandLog = [];
+  void _pushLog(String text, {String? tag}) {
+    // 同类操作（如连续拖动同一推子）只更新最后一条，避免刷屏
+    if (tag != null && commandLog.isNotEmpty && commandLog.first.startsWith('[$tag]')) {
+      commandLog.first = '[$tag] $text';
+    } else {
+      commandLog.insert(0, tag != null ? '[$tag] $text' : text);
+      if (commandLog.length > 30) commandLog.removeLast();
+    }
+  }
+
   Timer? _heartbeat;
   Timer? _reconnect;
   bool _reconnecting = false;
@@ -107,6 +133,7 @@ class ConnectionController extends ChangeNotifier {
     } else {
       _telnet.sendCommand('executor ${index + 1} at $value');
     }
+    _pushLog('Fader ${201 + index}  →  $value', tag: 'F$index');
     notifyListeners();
   }
 
@@ -117,6 +144,7 @@ class ConnectionController extends ChangeNotifier {
     } else {
       _telnet.sendCommand('master at $value');
     }
+    _pushLog('Grand Master  →  $value', tag: 'GM');
     notifyListeners();
   }
 
@@ -126,10 +154,12 @@ class ConnectionController extends ChangeNotifier {
     } else {
       _telnet.sendCommand(key);
     }
+    _pushLog('CMD  $key');
   }
 
   void flipPage(int delta) {
     page = (page + delta).clamp(1, 8);
+    _pushLog('Page  →  $page');
     notifyListeners();
   }
 

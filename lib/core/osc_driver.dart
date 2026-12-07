@@ -55,6 +55,9 @@ class OscDriver {
   void sendKey(int page, int key, int value) =>
       send('/Page$page/Key$key', [value]);
 
+  void sendEncoder(int index, int value) =>
+      send('/Page1/Encoder${index + 1}', [value]);
+
   void sendCommand(String command) => send('/cmd', [command]);
 
   void send(String address, List<Object> args) {

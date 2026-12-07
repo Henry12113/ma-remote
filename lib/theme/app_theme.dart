@@ -13,6 +13,17 @@ class AppTheme {
   static const Color text = Color(0xFFE6E9EF);
   static const Color textDim = Color(0xFF8A93A3);
 
+  // 5 个编码器圆圈配色（红/青绿/黄/紫/蓝），同时用于推子轨道循环
+  static const Color encRed = Color(0xFFFF4D6A);
+  static const Color encMint = Color(0xFF2FD9A8);
+  static const Color encYellow = Color(0xFFFFC93D);
+  static const Color encPurple = Color(0xFFB06BFF);
+  static const Color encBlue = Color(0xFF3D9BFF);
+  static const List<Color> encoderColors = [encRed, encMint, encYellow, encPurple, encBlue];
+
+  /// 淡淡的科技感网格底色（用于页面背景）
+  static const Color gridLine = Color(0xFF1C2129);
+
   /// 金属渐变（按键/推子帽通用）
   static LinearGradient get metal => const LinearGradient(
         begin: Alignment.topLeft,
