@@ -1,0 +1,77 @@
+name: Build MA Remote APK
+
+# 触发方式：
+# 1) 手动点击 Actions 页面的 "Run workflow"（推荐）
+# 2) 每次 push 到 main 分支自动构建
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 安装 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+          cache: true
+
+      - name: 补齐 Android 脚手架
+        run: flutter create --platforms=android --org com.example .
+
+      - name: 恢复定制配置（权限 + 横屏 + 包名）
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/example/ma_remote
+          cp android/app/src/main/AndroidManifest.xml android/app/src/main/AndroidManifest.xml.bak 2>/dev/null || true
+          cat > android/app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <application android:label="MA Remote" android:name="${applicationName}" android:icon="@mipmap/ic_launcher">
+                  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
+                      android:taskAffinity="" android:theme="@style/LaunchTheme"
+                      android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+                      android:hardwareAccelerated="true" android:windowSoftInputMode="adjustResize"
+                      android:screenOrientation="landscape">
+                      <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <meta-data android:name="flutterEmbedding" android:value="2" />
+              </application>
+          </manifest>
+          EOF
+          cat > android/app/src/main/kotlin/com/example/ma_remote/MainActivity.kt <<'EOF'
+          package com.example.ma_remote
+          import io.flutter.embedding.android.FlutterActivity
+          class MainActivity : FlutterActivity()
+          EOF
+
+      - name: 拉取依赖
+        run: flutter pub get
+
+      - name: 构建 Release APK
+        run: flutter build apk --release
+
+      - name: 上传 APK 供下载
+        uses: actions/upload-artifact@v4
+        with:
+          name: ma-remote-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
