@@ -82,7 +82,7 @@ class _SkeuFaderState extends State<SkeuFader> {
                     color: Colors.black,
                     borderRadius: BorderRadius.circular(6),
                     boxShadow: const [
-                      BoxShadow(color: Colors.black87, offset: Offset(2, 3), blurRadius: 6, inset: true),
+                      BoxShadow(color: Colors.black87, offset: Offset(2, 3), blurRadius: 6),
                     ],
                   ),
                 ),

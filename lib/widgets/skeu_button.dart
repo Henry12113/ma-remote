@@ -48,7 +48,7 @@ class _SkeuButtonState extends State<SkeuButton> {
           ),
           boxShadow: _pressed
               ? const [
-                  BoxShadow(color: Colors.black87, offset: Offset(2, 3), blurRadius: 6, inset: true),
+                  BoxShadow(color: Colors.black87, offset: Offset(2, 3), blurRadius: 6),
                 ]
               : const [BoxShadow(color: Colors.black54, offset: Offset(1, 3), blurRadius: 5)],
         ),

@@ -20,12 +20,11 @@ class AppTheme {
         colors: [metalHi, metalLo],
       );
 
-  /// 内阴影（拟物凹陷）
+  /// 凹陷阴影（用深色外阴影模拟内凹，兼容所有 Flutter 版本）
   static BoxShadow get inset => const BoxShadow(
         color: Colors.black87,
         offset: Offset(2, 3),
         blurRadius: 6,
-        inset: true,
       );
 
   static ThemeData get dark => ThemeData(
