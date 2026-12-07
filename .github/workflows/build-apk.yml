@@ -77,9 +77,13 @@ jobs:
         working-directory: ${{ env.PROJ }}
         run: flutter build apk --release
 
+      - name: 复制 APK 到工作目录
+        # upload-artifact 不允许路径含 ..，先拷回 checkout 目录
+        run: cp ../ma_remote/build/app/outputs/flutter-apk/app-release.apk ./app-release.apk
+
       - name: 上传 APK 供下载
         uses: actions/upload-artifact@v4
         with:
           name: ma-remote-apk
-          path: ../ma_remote/build/app/outputs/flutter-apk/app-release.apk
+          path: app-release.apk
           retention-days: 30
