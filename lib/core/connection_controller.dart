@@ -172,6 +172,55 @@ class ConnectionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Command Wing 命令行缓冲区（数字键盘/功能键拼接，点 Please 执行）
+  String commandBuffer = '';
+  void appendCommandToken(String token) {
+    commandBuffer = commandBuffer.isEmpty ? token : '$commandBuffer $token';
+    notifyListeners();
+  }
+
+  void backspaceCommand() {
+    if (commandBuffer.isEmpty) return;
+    final parts = commandBuffer.split(' ');
+    parts.removeLast();
+    commandBuffer = parts.join(' ');
+    notifyListeners();
+  }
+
+  void clearCommand() {
+    commandBuffer = '';
+    notifyListeners();
+  }
+
+  /// 执行命令行缓冲（MA3 走 /cmd，MA2 走 Telnet 原样命令）
+  void executeCommand({String? override}) {
+    final cmd = (override ?? commandBuffer).trim();
+    if (cmd.isEmpty) return;
+    if (protocol == Protocol.ma3Osc) {
+      _osc.sendCommand(cmd);
+    } else {
+      _telnet.sendCommand(cmd);
+    }
+    _pushLog('CMD  $cmd');
+    commandBuffer = '';
+    notifyListeners();
+  }
+
+  /// 通用按键：一键发指令（Highlight/On/Group/Preset 等面板键）
+  void pressKey(String label, {String? ma2}) {
+    final cmd = ma2 ?? label;
+    if (protocol == Protocol.ma3Osc) {
+      _osc.sendCommand(cmd);
+    } else {
+      _telnet.sendCommand(cmd);
+    }
+    _pushLog('KEY  $label');
+    notifyListeners();
+  }
+
+  /// X-Key（X1..X16）触发
+  void pressXKey(int n) => pressKey('Xkey $n', ma2: 'Macro $n');
+
   // ---------- 回传 Feedback ----------
   void _onOscMessage(OscMessage msg) {
     // 格式 A（官方 Object Playback Feedback）：/13.13.1.6.X  tags=sif/sii

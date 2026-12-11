@@ -4,6 +4,8 @@ __pycache__/
 .packages
 .pub-cache/
 build/
+release/
+release_v*/
 *.log
 android/.gradle/
 android/app/build/

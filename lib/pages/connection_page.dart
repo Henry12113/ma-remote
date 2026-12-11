@@ -86,7 +86,7 @@ class ConnectionPage extends StatelessWidget {
                   child: SkeuButton(
                     label: _buttonLabel(c.state),
                     color: c.state == LinkState.alarm ? AppTheme.danger : AppTheme.accent,
-                    onTap: () {
+                    onTap: () async {
                       c.host = ipCtrl.text.trim();
                       final p = int.tryParse(portCtrl.text.trim());
                       if (c.protocol == Protocol.ma3Osc) {
@@ -96,7 +96,10 @@ class ConnectionPage extends StatelessWidget {
                         c.telnetUser = userCtrl.text.trim().isEmpty ? 'administrator' : userCtrl.text.trim();
                         c.telnetPassword = pwdCtrl.text;
                       }
-                      c.connect();
+                      await c.connect();
+                      if (c.isOnline && context.mounted) {
+                        Navigator.pushReplacementNamed(context, '/command');
+                      }
                     },
                   ),
                 ),
@@ -107,9 +110,9 @@ class ConnectionPage extends StatelessWidget {
                   SizedBox(
                     height: 52,
                     child: SkeuButton(
-                      label: '进入推子页面 →',
+                      label: '进入 Command Wing →',
                       color: AppTheme.ok,
-                      onTap: () => Navigator.pushNamed(context, '/faders'),
+                      onTap: () => Navigator.pushReplacementNamed(context, '/command'),
                     ),
                   ),
                 ],
