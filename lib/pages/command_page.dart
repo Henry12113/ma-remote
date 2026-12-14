@@ -6,7 +6,7 @@ import 'package:ma_remote/widgets/skeu_encoder.dart';
 import 'package:provider/provider.dart';
 
 /// grandMA3 Command Wing 整屏界面（参照 Virtual Wing V171 / Command 布局）
-/// 顶部标签栏 + 属性条，左侧显示区，右侧旋钮/功能键/X键/数字键盘，底部命令行。
+/// 布局按参考图纵向分层：旋钮区 → 中空圆钮排 → X键区 → 键盘区，层间留白，按钮放大。
 class CommandPage extends StatefulWidget {
   const CommandPage({super.key});
 
@@ -69,7 +69,7 @@ class _CommandPageState extends State<CommandPage> {
             _connectBar(c),
             _attrBar(_attrs, c),
             _attrBar(_subAttrs, c),
-            const SizedBox(height: 3),
+            const SizedBox(height: 4),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,7 +90,7 @@ class _CommandPageState extends State<CommandPage> {
   // ---------- 顶部 ----------
   Widget _topTabs() {
     return SizedBox(
-      height: 38,
+      height: 40,
       child: DecoratedBox(
         decoration: const BoxDecoration(
           color: AppTheme.metalLo,
@@ -107,7 +107,7 @@ class _CommandPageState extends State<CommandPage> {
                   return GestureDetector(
                     onTap: () => _onTabTap(i),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11),
+                      padding: const EdgeInsets.symmetric(horizontal: 13),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: sel ? AppTheme.accent.withOpacity(0.22) : Colors.transparent,
@@ -115,7 +115,7 @@ class _CommandPageState extends State<CommandPage> {
                       ),
                       child: Text(
                         _tabs[i],
-                        style: TextStyle(fontSize: 11, color: sel ? AppTheme.accent : AppTheme.textDim),
+                        style: TextStyle(fontSize: 12, color: sel ? AppTheme.accent : AppTheme.textDim),
                       ),
                     ),
                   );
@@ -131,40 +131,40 @@ class _CommandPageState extends State<CommandPage> {
 
   Widget _connectBar(ConnectionController c) {
     return Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: const BoxDecoration(color: AppTheme.panel, border: Border(bottom: BorderSide(color: Colors.white10))),
       child: Row(
         children: [
           SizedBox(
-            width: 120,
+            width: 124,
             child: TextField(
               controller: TextEditingController(text: c.host),
               onSubmitted: (v) => c.host = v.trim(),
-              style: const TextStyle(fontSize: 11, color: AppTheme.text),
+              style: const TextStyle(fontSize: 12, color: AppTheme.text),
               decoration: const InputDecoration(
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 border: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)),
               ),
             ),
           ),
-          const SizedBox(width: 5),
-          SizedBox(height: 28, child: _miniBtn('Connect', () => c.connect(), color: AppTheme.ok)),
-          const SizedBox(width: 8),
+          const SizedBox(width: 7),
+          SizedBox(height: 30, child: _miniBtn('Connect', () => c.connect(), color: AppTheme.ok)),
+          const SizedBox(width: 10),
           ...['1:1', '50 %', '75 %', 'Fit', '200 %'].map((z) => Padding(
-                padding: const EdgeInsets.only(right: 3),
-                child: SizedBox(height: 26, child: _miniBtn(z, () {
+                padding: const EdgeInsets.only(right: 4),
+                child: SizedBox(height: 28, child: _miniBtn(z, () {
                   setState(() => _zoomLabel = z);
                 }, color: _zoomLabel == z ? AppTheme.accent : AppTheme.textDim)),
               )),
-          SizedBox(height: 26, child: _miniBtn('Capture', () => c.pressKey('Capture'))),
-          const SizedBox(width: 3),
-          SizedBox(height: 26, child: _miniBtn('Full Screen', () => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky))),
+          SizedBox(height: 28, child: _miniBtn('Capture', () => c.pressKey('Capture'))),
+          const SizedBox(width: 4),
+          SizedBox(height: 28, child: _miniBtn('Full Screen', () => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky))),
           const Spacer(),
           Text(
             c.isOnline ? '已连接 ${c.host}' : 'Enter the grandMA3 station IP address',
-            style: TextStyle(fontSize: 10, color: c.isOnline ? AppTheme.ok : AppTheme.textDim),
+            style: TextStyle(fontSize: 11, color: c.isOnline ? AppTheme.ok : AppTheme.textDim),
           ),
         ],
       ),
@@ -173,25 +173,25 @@ class _CommandPageState extends State<CommandPage> {
 
   Widget _attrBar(List<String> items, ConnectionController c) {
     return Container(
-      height: 26,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: const BoxDecoration(color: Color(0xFF12151A), border: Border(bottom: BorderSide(color: Colors.white10))),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: items.length,
         itemBuilder: (_, i) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 1),
-          child: SizedBox(height: 22, child: _miniBtn(items[i], () => c.pressKey(items[i]), color: AppTheme.textDim)),
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: SizedBox(height: 24, child: _miniBtn(items[i], () => c.pressKey(items[i]), color: AppTheme.textDim)),
         ),
       ),
     );
   }
 
-  // ---------- 左侧显示区 ----------
+  // ---------- 左侧显示区：大黑屏 + 2 个推子 ----------
   Widget _displayPanel(ConnectionController c) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(6, 4, 2, 4),
-      decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white12)),
+      margin: const EdgeInsets.fromLTRB(8, 6, 3, 6),
+      decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white12)),
       child: Row(
         children: [
           Expanded(
@@ -199,13 +199,13 @@ class _CommandPageState extends State<CommandPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white12))),
                   child: Row(
                     children: [
-                      const Text('WEB REMOTE', style: TextStyle(fontSize: 10, color: AppTheme.textDim, letterSpacing: 1)),
+                      const Text('WEB REMOTE', style: TextStyle(fontSize: 11, color: AppTheme.textDim, letterSpacing: 1)),
                       const Spacer(),
-                      Text(c.isOnline ? 'ONLINE' : 'OFFLINE', style: TextStyle(fontSize: 10, color: c.isOnline ? AppTheme.ok : AppTheme.danger)),
+                      Text(c.isOnline ? 'ONLINE' : 'OFFLINE', style: TextStyle(fontSize: 11, color: c.isOnline ? AppTheme.ok : AppTheme.danger)),
                     ],
                   ),
                 ),
@@ -216,9 +216,9 @@ class _CommandPageState extends State<CommandPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.grid_view, size: 38, color: Colors.white12),
-                        const SizedBox(height: 6),
-                        const Text('Screen 1 · Live View', style: TextStyle(fontSize: 11, color: Colors.white24)),
+                        Icon(Icons.grid_view, size: 44, color: Colors.white12),
+                        const SizedBox(height: 8),
+                        const Text('Screen 1 · Live View', style: TextStyle(fontSize: 12, color: Colors.white24)),
                       ],
                     ),
                   ),
@@ -226,16 +226,16 @@ class _CommandPageState extends State<CommandPage> {
                 Expanded(
                   child: Container(
                     decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white12))),
-                    padding: const EdgeInsets.all(6),
+                    padding: const EdgeInsets.all(8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('COMMAND HISTORY', style: TextStyle(fontSize: 9, color: AppTheme.textDim, letterSpacing: 1)),
-                        const SizedBox(height: 3),
-                        ...c.commandLog.take(7).map((l) => Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 1),
+                        const Text('COMMAND HISTORY', style: TextStyle(fontSize: 10, color: AppTheme.textDim, letterSpacing: 1)),
+                        const SizedBox(height: 5),
+                        ...c.commandLog.take(6).map((l) => Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
                               child: Text(l, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 9, color: AppTheme.ok, fontFamily: 'monospace')),
+                                style: const TextStyle(fontSize: 10, color: AppTheme.ok, fontFamily: 'monospace')),
                             )),
                       ],
                     ),
@@ -244,7 +244,7 @@ class _CommandPageState extends State<CommandPage> {
                 Expanded(
                   child: Container(
                     alignment: Alignment.center,
-                    child: const Text('Screen 2 · Blinder', style: TextStyle(fontSize: 11, color: Colors.white24)),
+                    child: const Text('Screen 2 · Blinder', style: TextStyle(fontSize: 12, color: Colors.white24)),
                   ),
                 ),
               ],
@@ -252,9 +252,20 @@ class _CommandPageState extends State<CommandPage> {
           ),
           Container(width: 1, color: Colors.white12),
           SizedBox(
-            width: 62,
+            width: 78,
             child: Column(
-              children: List.generate(6, (i) => Expanded(child: _miniFader(c, i))),
+              children: [
+                Expanded(child: _miniFader(c, -1)), // GM
+                Expanded(child: _miniFader(c, 0)),  // F1
+                SizedBox(
+                  height: 78,
+                  child: Column(children: [
+                    Expanded(child: _miniKey('Pause', () => c.pressKey('Pause'))),
+                    Expanded(child: _miniKey('Go-', () => c.pressKey('Go-'))),
+                    Expanded(child: _miniKey('Go+', () => c.pressKey('Go+'))),
+                  ]),
+                ),
+              ],
             ),
           ),
         ],
@@ -263,45 +274,52 @@ class _CommandPageState extends State<CommandPage> {
   }
 
   Widget _miniFader(ConnectionController c, int index) {
+    final isGm = index < 0;
     return LayoutBuilder(
       builder: (context, cons) {
-        final h = cons.maxHeight - 14;
-        final v = c.faders[index];
+        final h = cons.maxHeight - 18;
+        final v = isGm ? c.grandMaster : c.faders[index];
         return SizedBox(
           height: cons.maxHeight,
           child: Column(
             children: [
-              Text('F${index + 1}', style: const TextStyle(fontSize: 8, color: AppTheme.textDim)),
+              Text(isGm ? 'GM' : 'F${index + 1}', style: const TextStyle(fontSize: 10, color: AppTheme.textDim)),
               GestureDetector(
                 onVerticalDragUpdate: (d) {
                   final delta = -d.delta.dy / h * 100;
-                  final next = (c.faders[index] + delta).round().clamp(0, 100);
-                  c.setFader(index, next.toInt());
+                  if (isGm) {
+                    c.setGrandMaster((c.grandMaster + delta).round().clamp(0, 100).toInt());
+                  } else {
+                    c.setFader(index, (c.faders[index] + delta).round().clamp(0, 100).toInt());
+                  }
                 },
                 child: Container(
-                  width: 46,
+                  width: 54,
                   height: h,
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xFF101216), borderRadius: BorderRadius.circular(4)),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  decoration: BoxDecoration(color: const Color(0xFF101216), borderRadius: BorderRadius.circular(5)),
                   child: Stack(
                     alignment: Alignment.topCenter,
                     children: [
                       Container(
-                        width: 5,
+                        width: 6,
                         height: double.infinity,
-                        decoration: BoxDecoration(color: AppTheme.encoderColors[index % 5].withOpacity(0.5), borderRadius: BorderRadius.circular(3)),
+                        decoration: BoxDecoration(
+                          color: (isGm ? AppTheme.accentWarn : AppTheme.encoderColors[index % 5]).withOpacity(0.55),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
                       ),
                       Positioned(
-                        top: (h - 12) * (1 - v / 100),
+                        top: (h - 14) * (1 - v / 100),
                         child: Container(
-                          width: 26,
-                          height: 12,
+                          width: 32,
+                          height: 14,
                           decoration: BoxDecoration(
                             gradient: AppTheme.metal,
                             borderRadius: BorderRadius.circular(3),
                             border: Border.all(color: Colors.white54),
                           ),
-                          child: Center(child: Text('$v', style: const TextStyle(fontSize: 7, color: AppTheme.text))),
+                          child: Center(child: Text('$v', style: const TextStyle(fontSize: 8, color: AppTheme.text))),
                         ),
                       ),
                     ],
@@ -315,26 +333,31 @@ class _CommandPageState extends State<CommandPage> {
     );
   }
 
-  // ---------- 右侧控制台 ----------
+  // ---------- 右侧控制台：纵向分层 ----------
   Widget _consoleZone(ConnectionController c, bool enabled) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: 138, child: _encoderZone(c, enabled)),
-        const SizedBox(height: 4),
-        Expanded(child: _lowerZone(c, enabled)),
+        Flexible(flex: 27, child: _encoderZone(c, enabled)),
+        const SizedBox(height: 5),
+        Flexible(flex: 10, child: _roundZone(c)),
+        const SizedBox(height: 5),
+        Flexible(flex: 19, child: _xkeyZone(c)),
+        const SizedBox(height: 5),
+        Flexible(flex: 44, child: _keyboardZone(c)),
       ],
     );
   }
 
   Widget _encoderZone(ConnectionController c, bool enabled) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(4, 4, 6, 0),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: AppTheme.panel, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white10)),
+      margin: const EdgeInsets.fromLTRB(5, 6, 8, 0),
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(color: AppTheme.panel, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white10)),
       child: Row(
         children: [
           SizedBox(
-            width: 84,
+            width: 88,
             child: Column(
               children: [
                 Expanded(child: Row(children: [
@@ -349,35 +372,39 @@ class _CommandPageState extends State<CommandPage> {
               ],
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Expanded(
-            child: Stack(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: List.generate(5, (i) => Flexible(
-                        child: SkeuEncoder(
-                          label: 'ENC ${i + 1}',
-                          value: c.encoders[i],
-                          accent: AppTheme.encoderColors[i],
-                          enabled: enabled,
-                          size: 104,
-                          onChanged: (v) => c.setEncoder(i, v),
-                        ),
-                      )),
-                ),
-                const Positioned(
-                  right: 2,
-                  top: 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text('Screen Y', style: TextStyle(fontSize: 8, color: AppTheme.textDim)),
-                      Text('Screen X', style: TextStyle(fontSize: 8, color: AppTheme.textDim)),
-                    ],
-                  ),
-                ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, cons) {
+                // 旋钮按可用宽度自适应，避免窄屏溢出；参考图为大尺寸圆圈
+                final size = (cons.maxWidth / 5 - 14).clamp(66.0, 108.0).toDouble();
+                return Stack(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: List.generate(5, (i) => SkeuEncoder(
+                            label: 'ENC ${i + 1}',
+                            value: c.encoders[i],
+                            accent: AppTheme.encoderColors[i],
+                            enabled: enabled,
+                            size: size,
+                            onChanged: (v) => c.setEncoder(i, v),
+                          )),
+                    ),
+                    const Positioned(
+                      right: 2,
+                      top: 0,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text('Screen Y', style: TextStyle(fontSize: 9, color: AppTheme.textDim)),
+                          Text('Screen X', style: TextStyle(fontSize: 9, color: AppTheme.textDim)),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -385,19 +412,107 @@ class _CommandPageState extends State<CommandPage> {
     );
   }
 
-  Widget _lowerZone(ConnectionController c, bool enabled) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 6, 4),
+  // 参考图旋钮下方的一排中空圆钮
+  Widget _roundZone(ConnectionController c) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(5, 0, 8, 0),
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+      decoration: BoxDecoration(color: AppTheme.panel, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white10)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: List.generate(6, (i) => _roundKey('${i + 1}', () => c.pressKey('${i + 1}'))),
+      ),
+    );
+  }
+
+  Widget _roundKey(String label, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Container(
+        width: 48,
+        height: 48,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: AppTheme.metal,
+          border: Border.all(color: AppTheme.accentWarn.withOpacity(0.55), width: 1.2),
+          boxShadow: const [BoxShadow(color: Colors.black54, offset: Offset(1, 2), blurRadius: 4)],
+        ),
+        child: Text(label, style: const TextStyle(fontSize: 10, color: AppTheme.textDim)),
+      ),
+    );
+  }
+
+  Widget _xkeyZone(ConnectionController c) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(5, 0, 8, 0),
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(color: AppTheme.panel, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white10)),
+      child: Column(
+        children: [
+          Expanded(child: Row(children: [
+            _miniKey('X1\nCLONE', () => c.pressXKey(1)),
+            _miniKey('X2', () => c.pressXKey(2)),
+            _miniKey('X3\nGRID', () => c.pressXKey(3)),
+            _miniKey('X4\nLAYOUT', () => c.pressXKey(4)),
+            _miniKey('X5\nSTEP', () => c.pressXKey(5)),
+            _miniKey('X6\nVIEW', () => c.pressXKey(6)),
+            _miniKey('X7\nDISM', () => c.pressXKey(7)),
+            _miniKey('X8\nDMX', () => c.pressXKey(8)),
+            _miniKey('Xkeys', () => c.pressKey('Xkeys')),
+            _miniKey('Menu', () => c.pressKey('Menu')),
+          ])),
+          Expanded(child: Row(children: [
+            _miniKey('X9', () => c.pressXKey(9)),
+            _miniKey('X10', () => c.pressXKey(10)),
+            _miniKey('X11', () => c.pressXKey(11)),
+            _miniKey('X12', () => c.pressXKey(12)),
+            _miniKey('X13\nPHASER', () => c.pressXKey(13)),
+            _miniKey('X14\nMACRO', () => c.pressXKey(14)),
+            _miniKey('X15\nPAGE', () => c.pressXKey(15)),
+            _miniKey('X16\nEXEC', () => c.pressXKey(16)),
+            _miniKey('List', () => c.pressKey('List')),
+          ])),
+          Expanded(child: Row(children: [
+            _miniKey('Phase Fix', () => c.pressKey('Phase Fix')),
+            _miniKey('Go- Temp', () => c.pressKey('Go- Temp')),
+            _miniKey('Go+ Temp', () => c.pressKey('Go+ Temp')),
+            _miniKey('MA', () => c.pressKey('MA')),
+            _miniKey('Learn Ref!', () => c.pressKey('Learn')),
+            _miniKey('<<<', () => c.pressKey('<<<')),
+            _miniKey('>>>', () => c.pressKey('>>>')),
+          ])),
+        ],
+      ),
+    );
+  }
+
+  Widget _keyboardZone(ConnectionController c) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(5, 0, 8, 6),
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(color: AppTheme.panel, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white10)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Flexible(flex: 2, child: _functionGrid(c)),
-          const SizedBox(width: 4),
-          Flexible(flex: 3, child: _xkeyZone(c)),
-          const SizedBox(width: 4),
-          Flexible(flex: 4, child: _keyboardZone(c)),
-          const SizedBox(width: 4),
-          SizedBox(width: 48, child: _masterFader(c)),
+          const SizedBox(width: 5),
+          Flexible(flex: 3, child: _uKeyGroup(c)),
+          const SizedBox(width: 5),
+          Flexible(flex: 3, child: _numPad(c)),
+          const SizedBox(width: 5),
+          SizedBox(
+            width: 48,
+            child: Column(children: [
+              Expanded(child: _miniKey('Ops', () => c.pressKey('Menu'))),
+              Expanded(child: _miniKey('Esc', () => c.clearCommand())),
+              Expanded(child: _miniKey('Clear', () => c.clearCommand())),
+              Expanded(child: _miniKey('Full', () => c.pressKey('Full'), color: AppTheme.accentWarn)),
+            ]),
+          ),
         ],
       ),
     );
@@ -419,85 +534,25 @@ class _CommandPageState extends State<CommandPage> {
     );
   }
 
-  Widget _xkeyZone(ConnectionController c) {
+  Widget _uKeyGroup(ConnectionController c) {
     return Column(
       children: [
         Expanded(child: Row(children: [
-          _miniKey('X1\nCLONE', () => c.pressXKey(1)),
-          _miniKey('X2', () => c.pressXKey(2)),
-          _miniKey('X3\nGRID', () => c.pressXKey(3)),
-          _miniKey('X4\nLAYOUT', () => c.pressXKey(4)),
-          _miniKey('X5\nSTEP', () => c.pressXKey(5)),
-          _miniKey('X6\nVIEW', () => c.pressXKey(6)),
-          _miniKey('X7\nDISM', () => c.pressXKey(7)),
-          _miniKey('X8\nDMX', () => c.pressXKey(8)),
-          _miniKey('Xkeys', () => c.pressKey('Xkeys')),
-          _miniKey('Menu', () => c.pressKey('Menu')),
+          _miniKey('U1', () => c.pressKey('U1')), _miniKey('Fixture', () => c.pressKey('Fixture')),
+          _miniKey('Channel', () => c.pressKey('Channel')), _miniKey('Group', () => c.pressKey('Group')),
         ])),
         Expanded(child: Row(children: [
-          _miniKey('X9', () => c.pressXKey(9)),
-          _miniKey('X10', () => c.pressXKey(10)),
-          _miniKey('X11', () => c.pressXKey(11)),
-          _miniKey('X12', () => c.pressXKey(12)),
-          _miniKey('X13\nPHASER', () => c.pressXKey(13)),
-          _miniKey('X14\nMACRO', () => c.pressXKey(14)),
-          _miniKey('X15\nPAGE', () => c.pressXKey(15)),
-          _miniKey('X16\nEXEC', () => c.pressXKey(16)),
-          _miniKey('List', () => c.pressKey('List')),
+          _miniKey('U2', () => c.pressKey('U2')), _miniKey('Preset', () => c.pressKey('Preset')),
+          _miniKey('Sequ', () => c.pressKey('Sequence')), _miniKey('Cue', () => c.pressKey('Cue')),
         ])),
-        SizedBox(
-          height: 30,
-          child: Row(children: [
-            _miniKey('Phase Fix', () => c.pressKey('Phase Fix')),
-            _miniKey('Go- Temp', () => c.pressKey('Go- Temp')),
-            _miniKey('Go+ Temp', () => c.pressKey('Go+ Temp')),
-            _miniKey('MA', () => c.pressKey('MA')),
-            _miniKey('Learn Ref!', () => c.pressKey('Learn')),
-            _miniKey('<<<', () => c.pressKey('<<<')),
-            _miniKey('>>>', () => c.pressKey('>>>')),
-          ]),
-        ),
-      ],
-    );
-  }
-
-  Widget _keyboardZone(ConnectionController c) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: Column(
-            children: [
-              Expanded(child: Row(children: [
-                _miniKey('U1', () => c.pressKey('U1')), _miniKey('Fixture', () => c.pressKey('Fixture')),
-                _miniKey('Channel', () => c.pressKey('Channel')), _miniKey('Group', () => c.pressKey('Group')),
-              ])),
-              Expanded(child: Row(children: [
-                _miniKey('U2', () => c.pressKey('U2')), _miniKey('Preset', () => c.pressKey('Preset')),
-                _miniKey('Sequ', () => c.pressKey('Sequence')), _miniKey('Cue', () => c.pressKey('Cue')),
-              ])),
-              Expanded(child: Row(children: [
-                _miniKey('Page+', () => c.pressKey('Page+')), _miniKey('Edit', () => c.pressKey('Edit')),
-                _miniKey('Assign', () => c.pressKey('Assign')), _miniKey('Time', () => c.pressKey('Time')),
-              ])),
-              Expanded(child: Row(children: [
-                _miniKey('Page-', () => c.pressKey('Page-')), _miniKey('Update', () => c.pressKey('Update')),
-                _miniKey('Blind', () => c.pressKey('Blind')), _miniKey('Store', () => c.pressKey('Store')),
-              ])),
-            ],
-          ),
-        ),
-        const SizedBox(width: 4),
-        Expanded(child: _numPad(c)),
-        SizedBox(
-          width: 46,
-          child: Column(children: [
-            Expanded(child: _miniKey('Ops', () => c.pressKey('Menu'))),
-            Expanded(child: _miniKey('Esc', () => c.clearCommand())),
-            Expanded(child: _miniKey('Clear', () => c.clearCommand())),
-            Expanded(child: _miniKey('Full', () => c.pressKey('Full'), color: AppTheme.accentWarn)),
-          ]),
-        ),
+        Expanded(child: Row(children: [
+          _miniKey('Page+', () => c.pressKey('Page+')), _miniKey('Edit', () => c.pressKey('Edit')),
+          _miniKey('Assign', () => c.pressKey('Assign')), _miniKey('Time', () => c.pressKey('Time')),
+        ])),
+        Expanded(child: Row(children: [
+          _miniKey('Page-', () => c.pressKey('Page-')), _miniKey('Update', () => c.pressKey('Update')),
+          _miniKey('Blind', () => c.pressKey('Blind')), _miniKey('Store', () => c.pressKey('Store')),
+        ])),
       ],
     );
   }
@@ -506,13 +561,13 @@ class _CommandPageState extends State<CommandPage> {
     return Column(
       children: [
         Expanded(child: Row(children: [
-          _numKey('7', c), _numKey('8', c), _numKey('9', c), _numKey('+', c),
+          _numKey('7', c), _numKey('8', c), _numKey('9', c), _miniKey('+', () => _append('+')),
         ])),
         Expanded(child: Row(children: [
           _numKey('4', c), _numKey('5', c), _numKey('6', c), _miniKey('Thru', () => _append('Thru')),
         ])),
         Expanded(child: Row(children: [
-          _numKey('1', c), _numKey('2', c), _numKey('3', c), _numKey('-', c),
+          _numKey('1', c), _numKey('2', c), _numKey('3', c), _miniKey('-', () => _append('-')),
         ])),
         Expanded(child: Row(children: [
           _numKey('0', c), _numKey('.', c), _miniKey('If', () => _append('If')), _miniKey('At', () => _append('At')),
@@ -527,81 +582,32 @@ class _CommandPageState extends State<CommandPage> {
 
   Widget _numKey(String s, ConnectionController c) => _miniKey(s, () => _append(s), color: AppTheme.text);
 
-  Widget _masterFader(ConnectionController c) {
-    return LayoutBuilder(
-      builder: (context, cons) {
-        final h = cons.maxHeight - 22;
-        final v = c.grandMaster;
-        return Column(
-          children: [
-            const Text('GM', style: TextStyle(fontSize: 9, color: AppTheme.textDim)),
-            GestureDetector(
-              onVerticalDragUpdate: (d) {
-                final delta = -d.delta.dy / h * 100;
-                final next = (c.grandMaster + delta).round().clamp(0, 100);
-                c.setGrandMaster(next.toInt());
-              },
-              child: Container(
-                width: 40,
-                height: h,
-                decoration: BoxDecoration(color: const Color(0xFF101216), borderRadius: BorderRadius.circular(6)),
-                child: Stack(
-                  alignment: Alignment.topCenter,
-                  children: [
-                    Container(
-                      width: 7,
-                      height: double.infinity,
-                      decoration: BoxDecoration(color: AppTheme.accentWarn.withOpacity(0.45), borderRadius: BorderRadius.circular(4)),
-                    ),
-                    Positioned(
-                      top: (h - 20) * (1 - v / 100),
-                      child: Container(
-                        width: 34,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          gradient: AppTheme.metal,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.white54),
-                        ),
-                        child: Center(child: Text('$v', style: const TextStyle(fontSize: 9, color: AppTheme.text))),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   // ---------- 底部命令行 ----------
   Widget _commandBar(ConnectionController c) {
     return Container(
-      height: 42,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: const BoxDecoration(color: AppTheme.panel, border: Border(top: BorderSide(color: Colors.white12))),
       child: Row(
         children: [
-          SizedBox(height: 30, child: _miniBtn('At', () => _append('At'), color: AppTheme.accent)),
-          const SizedBox(width: 6),
+          SizedBox(height: 32, child: _miniBtn('At', () => _append('At'), color: AppTheme.accent)),
+          const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: _cmdCtrl,
-              style: const TextStyle(fontSize: 13, color: AppTheme.ok, fontFamily: 'monospace'),
+              style: const TextStyle(fontSize: 14, color: AppTheme.ok, fontFamily: 'monospace'),
               decoration: const InputDecoration(
                 hintText: '输入 MA 命令，例如  Go+ Exec 201',
-                hintStyle: TextStyle(color: Colors.white24, fontSize: 12),
+                hintStyle: TextStyle(color: Colors.white24, fontSize: 13),
                 border: InputBorder.none,
                 isDense: true,
               ),
               onSubmitted: (_) => _execute(c),
             ),
           ),
-          SizedBox(height: 30, child: _miniBtn('Please', () => _execute(c), color: AppTheme.ok)),
-          const SizedBox(width: 8),
-          const Text('Virtual Wing · Command', style: TextStyle(fontSize: 10, color: AppTheme.textDim)),
+          SizedBox(height: 32, child: _miniBtn('Please', () => _execute(c), color: AppTheme.ok)),
+          const SizedBox(width: 10),
+          const Text('Virtual Wing · Command', style: TextStyle(fontSize: 11, color: AppTheme.textDim)),
         ],
       ),
     );
@@ -615,14 +621,14 @@ class _CommandPageState extends State<CommandPage> {
         onTap();
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           gradient: AppTheme.metal,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(5),
           border: Border.all(color: color.withOpacity(0.4), width: 0.8),
         ),
-        child: Text(label, style: TextStyle(fontSize: 10, color: color), textAlign: TextAlign.center),
+        child: Text(label, style: TextStyle(fontSize: 11, color: color), textAlign: TextAlign.center),
       ),
     );
   }
@@ -635,18 +641,18 @@ class _CommandPageState extends State<CommandPage> {
           onTap();
         },
         child: Container(
-          margin: const EdgeInsets.all(1.5),
+          margin: const EdgeInsets.all(2.2),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             gradient: AppTheme.metal,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(5),
             border: Border.all(color: color.withOpacity(0.3), width: 0.8),
             boxShadow: const [BoxShadow(color: Colors.black45, offset: Offset(1, 2), blurRadius: 3)],
           ),
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: label.length > 6 ? 8 : 10, color: color, height: 1.05),
+            style: TextStyle(fontSize: label.contains('\n') || label.length > 6 ? 9 : 11, color: color, height: 1.05),
           ),
         ),
       ),
